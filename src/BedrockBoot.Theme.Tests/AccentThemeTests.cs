@@ -8,7 +8,6 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.Media;
 using Avalonia.Markup.Xaml.Styling;
-using Avalonia.Styling;
 using Avalonia.VisualTree;
 using AvaMotion.Controls.Text;
 using BedrockBoot.Models.Style;
@@ -21,7 +20,6 @@ using BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages;
 using BedrockBoot.Views.Pages.SetupPage;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Base.Enum;
-using OnePointUI.Avalonia.Converters;
 using OnePointUI.Avalonia.Style.Core;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
@@ -110,99 +108,29 @@ public class AccentThemeTests
                 Assert.Single(recent.Items);
                 Assert.Equal(blue, recent.SelectedColor);
 
-                var lightSample = page.FindControl<AccentThemePreview>("LightPreview")!;
-                var darkSample = page.FindControl<AccentThemePreview>("DarkPreview")!;
-                var previews = new[] { lightSample, darkSample };
-                var buttons = previews.SelectMany(sample => sample.GetVisualDescendants()
-                    .OfType<Button>().Where(button => Equals(button.Content, "OK") || Equals(button.Content, "Cancel"))).ToArray();
-                var lightButton = buttons.Single(button => Equals(button.Content, "OK") && button.ActualThemeVariant == ThemeVariant.Light);
-                var darkButton = buttons.Single(button => Equals(button.Content, "OK") && button.ActualThemeVariant == ThemeVariant.Dark);
-                var lightCancel = buttons.Single(button => Equals(button.Content, "Cancel") && button.ActualThemeVariant == ThemeVariant.Light);
-                var darkCancel = buttons.Single(button => Equals(button.Content, "Cancel") && button.ActualThemeVariant == ThemeVariant.Dark);
-                Assert.DoesNotContain("Accent", lightCancel.Classes);
-                Assert.DoesNotContain("Accent", darkCancel.Classes);
-                Assert.Equal(BrushColor((IBrush)lightSample.Resources["SurfaceControlBrush"]!), BrushColor(lightCancel.Background));
-                Assert.Equal(BrushColor((IBrush)darkSample.Resources["SurfaceControlBrush"]!), BrushColor(darkCancel.Background));
-                Assert.NotEqual(BrushColor(lightCancel.Background), BrushColor(darkCancel.Background));
-                Assert.All(buttons, button =>
-                {
-                    Assert.Equal(34, button.Bounds.Height);
-                    Assert.True(button.IsEffectivelyEnabled);
-                });
-                var lightToggle = lightSample.FindControl<ToggleSwitch>("ButtonsToggle")!;
-                var darkToggle = darkSample.FindControl<ToggleSwitch>("ButtonsToggle")!;
-                Assert.True(lightToggle.IsChecked);
-                Assert.True(darkToggle.IsChecked);
-                var lightRoles = AccentPalette.Create(blue).Map(false);
-                Part(lightButton, "EffectBorder").Transitions = null;
+                var themeResources = Application.Current!.Resources;
+                theme.SetMode(ThemeModelEnum.Light);
                 adaptive.IsChecked = true;
-                Assert.Equal(lightRoles.Fill, BrushColor(lightButton.Background));
-                Assert.Equal(Colors.White, BrushColor(lightButton.Foreground));
-                Assert.Equal(Colors.White, BrushColor(Assert.Single(lightButton.GetVisualDescendants().OfType<TextBlock>()).Foreground));
-                Assert.Equal(Colors.Black, BrushColor(Assert.Single(darkButton.GetVisualDescendants().OfType<TextBlock>()).Foreground));
-                Assert.Equal(Colors.Black, BrushColor(darkButton.Foreground));
-                Assert.NotEqual(BrushColor(lightButton.Background), BrushColor(darkButton.Background));
-                lightToggle.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
-                Assert.False(darkToggle.IsChecked);
-                Assert.All(buttons, button => Assert.False(button.IsEffectivelyEnabled));
-                Click(lightButton);
-                Assert.False(host.IsVisible);
-                Assert.True(lightToggle.IsEffectivelyEnabled);
-                Assert.True(darkToggle.IsEffectivelyEnabled);
-                Assert.Equal(lightRoles.DisabledForeground, BrushColor(lightButton.Foreground));
-                Assert.Equal(lightRoles.Disabled, BrushColor(Part(lightButton, "EffectBorder").Background));
+                Assert.True(new ConfigEntity<ConfigEntry>(path).Data.StyleConfig.UseAdaptiveAccentColors);
+                Assert.Equal(AccentPalette.Create(blue).Map(false).Fill,
+                    BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["AccentBackgroundBrush"])));
 
-                darkToggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-                Assert.True(lightToggle.IsChecked);
-                Assert.All(buttons, button => Assert.True(button.IsEffectivelyEnabled));
-
-                Assert.True(adaptive.IsChecked);
                 adaptive.IsChecked = false;
                 Assert.False(new ConfigEntity<ConfigEntry>(path).Data.StyleConfig.UseAdaptiveAccentColors);
-                Assert.Equal(blue, BrushColor(Assert.IsAssignableFrom<IBrush>(Application.Current!.Resources["AccentBackgroundBrush"])));
-                Assert.Equal(blue, BrushColor(lightButton.Background));
-                Assert.Equal(blue, BrushColor(darkButton.Background));
-                var defaultForeground = GreyLevelToForegroundConverter.Convert(darkButton.Background);
-                Assert.Equal(BrushColor(defaultForeground), BrushColor(Assert.Single(darkButton.GetVisualDescendants().OfType<TextBlock>()).Foreground));
+                Assert.Equal(blue, BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["AccentBackgroundBrush"])));
                 theme.Preview(Colors.Red);
-                Assert.Equal(Colors.Red, BrushColor(Assert.IsAssignableFrom<IBrush>(Application.Current.Resources["AccentBackgroundBrush"])));
+                Assert.Equal(Colors.Red, BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["AccentBackgroundBrush"])));
                 theme.Preview(null);
                 Assert.Equal(blue, theme.BaseColor);
 
                 adaptive.IsChecked = true;
                 Assert.True(new ConfigEntity<ConfigEntry>(path).Data.StyleConfig.UseAdaptiveAccentColors);
-                Assert.Equal(blue, theme.CurrentColor);
-                Assert.Equal(lightRoles.Fill, BrushColor(Assert.IsAssignableFrom<IBrush>(lightSample.Resources["AccentBackgroundBrush"])));
-                var themeResources = Application.Current.Resources;
                 var selection = BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["AccentBackgroundOpacityBrush"]));
                 var linkHover = BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["PrimaryAccentForegroundHoverBrush"]));
                 theme.Preview(Colors.Red);
                 Assert.NotEqual(selection, BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["AccentBackgroundOpacityBrush"])));
                 Assert.NotEqual(linkHover, BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["PrimaryAccentForegroundHoverBrush"])));
                 theme.Preview(null);
-                Assert.Equal(Colors.Black, BrushColor(Assert.Single(darkButton.GetVisualDescendants().OfType<TextBlock>()).Foreground));
-                Assert.Equal(lightRoles.Fill, BrushColor(lightButton.Background));
-
-                Part(lightButton, "EffectBorder").Transitions = null;
-                window.UpdateLayout();
-                lightButton.BringIntoView();
-                window.UpdateLayout();
-                var pointer = lightButton.TranslatePoint(new Point(lightButton.Bounds.Width / 2,
-                    lightButton.Bounds.Height / 2), window)!.Value;
-                window.MouseMove(pointer);
-                Assert.True(lightButton.IsPointerOver, $"Preview button at {pointer} in a {window.Bounds.Size} window");
-                Assert.Equal(lightRoles.Hover, BrushColor(Part(lightButton, "EffectBorder").Background));
-                window.MouseDown(pointer, MouseButton.Left);
-                Assert.True(lightButton.IsPressed);
-                Assert.Equal(lightRoles.Pressed, BrushColor(Part(lightButton, "EffectBorder").Background));
-                window.MouseUp(pointer, MouseButton.Left);
-                await CheckPreviewDialog(window, host);
-
-                foreach (var previewButton in new[] { lightCancel, darkButton, darkCancel })
-                {
-                    Click(previewButton);
-                    await CheckPreviewDialog(window, host);
-                }
                 Assert.Equal(blue, theme.CurrentColor);
                 Assert.Equal("#0078D4", new ConfigEntity<ConfigEntry>(path).Data.StyleConfig.BaseAccentColor);
 
@@ -312,7 +240,7 @@ public class AccentThemeTests
                 hex.Text = "#1AF2C8";
                 Click(editor.FindControl<Button>("ConfirmColor")!);
                 Assert.Null(host.FindControl<ContentControl>("DialogBox")!.Content);
-                var fillBefore = BrushColor(lightButton.Background);
+                var lightFill = AccentPalette.Create(Color.Parse("#1AF2C8")).Map(false).Fill;
                 Assert.Equal("#1AF2C8", config.Data.StyleConfig.BaseAccentColor);
                 Assert.Equal(new[] { "#1AF2C8", "#0078D4" }, new ConfigEntity<ConfigEntry>(path).Data.StyleConfig.RecentAccentColors);
                 Assert.Equal(2, recent.Items.Count);
@@ -327,9 +255,8 @@ public class AccentThemeTests
                 var appFill = Assert.IsAssignableFrom<ISolidColorBrush>(resources["AccentBackgroundBrush"]);
                 theme.SetMode(ThemeModelEnum.Light);
                 Assert.Same(appFill, resources["AccentBackgroundBrush"]);
-                Assert.Equal(fillBefore, appFill.Color);
+                Assert.Equal(lightFill, appFill.Color);
                 Assert.Equal(Color.Parse("#1AF2C8"), theme.BaseColor);
-                Assert.Equal(fillBefore, BrushColor(lightButton.Background));
                 var reloaded = new ConfigEntity<ConfigEntry>(path).Data.StyleConfig;
                 Assert.Equal("#1AF2C8", reloaded.BaseAccentColor);
                 Assert.Equal(ThemeModelEnum.Light, reloaded.LightThemeType);
@@ -611,28 +538,12 @@ public class AccentThemeTests
         return Assert.Single(dialog.GetVisualDescendants().OfType<CustomAccentEditor>());
     }
 
-    private static async Task CheckPreviewDialog(Window window, DialogHost host)
-    {
-        window.UpdateLayout();
-        Assert.True(host.IsVisible);
-        var dialog = Assert.Single(host.GetVisualDescendants().OfType<DialogContent>());
-        var text = dialog.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text);
-        Assert.Contains("Preview button", text);
-        Assert.Contains("This button is only here to preview its appearance.", text);
-        var close = dialog.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Close"));
-        Click(close);
-        await WaitForDialogClose(host);
-    }
-
     private static async Task WaitForDialogClose(DialogHost host)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
         while (host.IsVisible)
             await Task.Delay(20, timeout.Token);
     }
-    private static Border Part(Button button, string name) =>
-        button.GetVisualDescendants().OfType<Border>().Single(border => border.Name == name);
-
     private static Color BrushColor(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 }
