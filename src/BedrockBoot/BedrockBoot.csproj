@@ -48,6 +48,8 @@
 
     <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
         <TrimmerRootAssembly Include="BedrockBoot.Windows" />
+        <!-- AuthenticateAsync 通过 JSON 反射创建 AuthResult，发布时需保留构造函数和属性。 -->
+        <TrimmerRootAssembly Include="XUserLauncher.Core" />
         <TrimmerRootAssembly Include="System.Windows.Forms" />
     </ItemGroup>
 
